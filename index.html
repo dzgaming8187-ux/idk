@@ -2,21 +2,289 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Kho File Cá Nhân</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Storage - idk</title>
   <style>
-    body { background: #121212; color: #e0e0e0; font-family: sans-serif; padding: 30px; }
-    .item { background: #1e1e1e; padding: 15px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; max-width: 500px; }
-    a { background: #2ea44f; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-weight: bold; }
-    a:hover { background: #2c974b; }
+    :root { --bg: #080b10; --card: rgba(22, 27, 34, 0.82); --border: #30363d; --text: #c9d1d9; --accent: #58a6ff; --green: #238636; --purple: #8957e5; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Consolas, monospace; margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+    
+    /* Canvas nền động */
+    #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+    
+    /* Khung nội dung nổi lên trên nền */
+    .container { position: relative; z-index: 1; width: 100%; max-width: 750px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; }
+    h2 { color: var(--accent); margin: 0; text-shadow: 0 0 10px rgba(88, 166, 255, 0.4); }
+    
+    input { width: 100%; padding: 12px; margin-bottom: 15px; background: var(--card); backdrop-filter: blur(8px); border: 1px solid var(--border); color: white; border-radius: 6px; box-sizing: border-box; font-family: inherit; transition: border-color 0.2s; }
+    input:focus { outline: none; border-color: var(--accent); }
+    
+    .file-item { background: var(--card); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 12px 15px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; transition: transform 0.15s, border-color 0.15s; }
+    .file-item:hover { border-color: var(--accent); transform: translateX(3px); }
+    .file-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+    .file-size { font-size: 12px; color: #8b949e; margin-left: 8px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    
+    button, a.btn { padding: 6px 11px; border-radius: 5px; font-size: 12px; font-weight: bold; text-decoration: none; cursor: pointer; border: none; font-family: inherit; transition: opacity 0.15s; }
+    button:hover, a.btn:hover { opacity: 0.9; }
+    .btn-dl { background: var(--green); color: white; }
+    .btn-cp { background: rgba(33, 38, 45, 0.9); color: var(--text); border: 1px solid var(--border); }
+    .btn-txt { background: var(--purple); color: white; }
+    
+    /* Khung xem trước nội dung */
+    #preview-box { display: none; margin-top: 20px; background: var(--card); backdrop-filter: blur(10px); border: 1px solid var(--accent); border-radius: 6px; padding: 15px; }
+    .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    textarea { width: 100%; height: 220px; background: rgba(1, 4, 9, 0.9); color: #7ee787; border: 1px solid var(--border); border-radius: 5px; padding: 10px; box-sizing: border-box; font-family: Consolas, monospace; font-size: 13px; resize: vertical; }
   </style>
 </head>
 <body>
-  <h2>Danh sách file tải về</h2>
-  
-  <div class="item">
-    <span>File 1 (Ví dụ)</span>
-    <a href="KIT V4 LOL.rbxl" download>Tải xuống</a>
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="container">
+    <div class="header-row">
+      <h2>--// KHO FILE CÁ NHÂN //--</h2>
+      <button class="btn-cp" id="fx-toggle" onclick="toggleFx()">Hiệu ứng: BẬT</button>
+    </div>
+    
+    <input type="text" id="search" placeholder="Gõ tên file để tìm nhanh..." onkeyup="filterFiles()">
+    <div id="file-list">Đang tải danh sách file...</div>
+
+    <div id="preview-box">
+      <div class="preview-header">
+        <strong id="preview-title" style="color: var(--accent);">Nội dung file</strong>
+        <div class="actions">
+          <button class="btn-txt" onclick="copyTextarea(this)">Copy Toàn Bộ</button>
+          <button class="btn-cp" onclick="closePreview()">Đóng</button>
+        </div>
+      </div>
+      <textarea id="preview-content" readonly></textarea>
+    </div>
   </div>
 
+  <script>
+    /* === PHẦN 1: XỬ LÝ FILE GITHUB === */
+    const user = "dzgaming8187-ux";
+    const repo = "idk";
+    const textExts = [".txt", ".lua", ".json", ".cfg", ".ini", ".bat", ".ps1", ".py", ".js", ".html", ".css", ".md", ".xml", ".yml", ".yaml", ".log"];
+    let allFiles = [];
+
+    function isTextFile(filename) {
+      return textExts.some(ext => filename.toLowerCase().endsWith(ext));
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch(`https://github.com{user}/${repo}/contents/`);
+        const data = await res.json();
+        allFiles = data.filter(item => item.type === "file" && item.name !== "index.html");
+        render(allFiles);
+      } catch (e) {
+        document.getElementById("file-list").innerText = "Lỗi tải danh sách file!";
+      }
+    }
+
+    function render(files) {
+      const list = document.getElementById("file-list");
+      if (files.length === 0) { list.innerText = "Chưa có file nào trong kho."; return; }
+      list.innerHTML = files.map(f => {
+        const sizeKB = (f.size / 1024).toFixed(1) + " KB";
+        const rawUrl = `https://${user}.github.io/${repo}/${f.name}`;
+        const isTxt = isTextFile(f.name);
+        const textButtons = isTxt ? `
+          <button class="btn-txt" onclick="copyTextContent('${f.name}', this)">Copy Nội Dung</button>
+          <button class="btn-cp" onclick="viewTextContent('${f.name}')">Xem</button>
+        ` : "";
+
+        return `
+          <div class="file-item">
+            <div class="file-info" title="${f.name}">
+              <span>${f.name}</span>
+              <span class="file-size">(${sizeKB})</span>
+            </div>
+            <div class="actions">
+              ${textButtons}
+              <button class="btn-cp" onclick="copyLink('${rawUrl}', this)">Copy Link</button>
+              <a class="btn btn-dl" href="${f.name}" download>Tải về</a>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function filterFiles() {
+      const q = document.getElementById("search").value.toLowerCase();
+      render(allFiles.filter(f => f.name.toLowerCase().includes(q)));
+    }
+
+    function copyLink(url, btn) {
+      navigator.clipboard.writeText(url);
+      flashBtn(btn, "Đã chép Link!");
+    }
+
+    async function copyTextContent(filename, btn) {
+      try {
+        btn.innerText = "Đang lấy...";
+        const res = await fetch(filename + "?t=" + Date.now());
+        const text = await res.text();
+        await navigator.clipboard.writeText(text);
+        flashBtn(btn, "Đã chép Text!");
+      } catch (e) {
+        flashBtn(btn, "Lỗi copy!");
+      }
+    }
+
+    async function viewTextContent(filename) {
+      const box = document.getElementById("preview-box");
+      const area = document.getElementById("preview-content");
+      document.getElementById("preview-title").innerText = "Đang xem: " + filename;
+      area.value = "Đang tải nội dung...";
+      box.style.display = "block";
+      box.scrollIntoView({ behavior: "smooth" });
+      try {
+        const res = await fetch(filename + "?t=" + Date.now());
+        area.value = await res.text();
+      } catch (e) {
+        area.value = "Không thể đọc nội dung file này.";
+      }
+    }
+
+    function copyTextarea(btn) {
+      navigator.clipboard.writeText(document.getElementById("preview-content").value);
+      flashBtn(btn, "Đã chép!");
+    }
+
+    function closePreview() {
+      document.getElementById("preview-box").style.display = "none";
+    }
+
+    function flashBtn(btn, msg) {
+      const old = btn.innerText;
+      btn.innerText = msg;
+      setTimeout(() => btn.innerText = old, 1500);
+    }
+
+    loadFiles();
+
+    /* === PHẦN 2: BACKGROUND ĐỘNG TƯƠNG TÁC === */
+    const canvas = document.getElementById("bg-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let fxRunning = true;
+    const mouse = { x: null, y: null, radius: 140 };
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initParticles();
+    }
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("mousemove", e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener("mouseout", () => {
+      mouse.x = null;
+      mouse.y = null;
+    });
+
+    // Click chuột vào khoảng trống sẽ bắn thêm hạt ra xung quanh
+    window.addEventListener("click", e => {
+      if (!fxRunning || e.target.closest(".container")) return;
+      for (let i = 0; i < 6; i++) {
+        particles.push(new Particle(e.clientX, e.clientY, true));
+      }
+      if (particles.length > 110) particles.splice(0, 6);
+    });
+
+    class Particle {
+      constructor(x, y, burst = false) {
+        this.x = x || Math.random() * canvas.width;
+        this.y = y || Math.random() * canvas.height;
+        const speed = burst ? 2.5 : 0.7;
+        this.vx = (Math.random() - 0.5) * speed * 2;
+        this.vy = (Math.random() - 0.5) * speed * 2;
+        this.size = Math.random() * 2 + 1.2;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+        // Hạt né nhẹ khi đưa chuột lại gần
+        if (mouse.x !== null) {
+          const dx = this.x - mouse.x;
+          const dy = this.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < mouse.radius && dist > 0) {
+            const force = (mouse.radius - dist) / mouse.radius;
+            this.x += (dx / dist) * force * 2;
+            this.y += (dy / dist) * force * 2;
+          }
+        }
+      }
+      draw() {
+        ctx.fillStyle = "#58a6ff";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = Math.min(75, Math.floor((canvas.width * canvas.height) / 14000));
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+    }
+
+    function animate() {
+      if (!fxRunning) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+
+        // Nối dây giữa các hạt gần nhau
+        for (let j = i + 1; j < particles.length; j++) {
+          const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
+          if (dist < 110) {
+            ctx.strokeStyle = `rgba(88, 166, 255, ${(1 - dist / 110) * 0.28})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+
+        // Nối dây tới con trỏ chuột
+        if (mouse.x !== null) {
+          const mDist = Math.hypot(particles[i].x - mouse.x, particles[i].y - mouse.y);
+          if (mDist < mouse.radius) {
+            ctx.strokeStyle = `rgba(137, 87, 229, ${(1 - mDist / mouse.radius) * 0.6})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function toggleFx() {
+      fxRunning = !fxRunning;
+      const btn = document.getElementById("fx-toggle");
+      btn.innerText = fxRunning ? "Hiệu ứng: BẬT" : "Hiệu ứng: TẮT";
+      if (fxRunning) animate();
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    resize();
+    animate();
+  </script>
 </body>
 </html>
