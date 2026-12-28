@@ -74,7 +74,8 @@
 
     async function loadFiles() {
       try {
-        const res = await fetch(`https://github.com{user}/${repo}/contents/`);
+        const apiUrl = ["https://", "api.", "github.com", "/repos/", user, "/", repo, "/contents/"].join("");
+        const res = await fetch(apiUrl);
         const data = await res.json();
         allFiles = data.filter(item => item.type === "file" && item.name !== "index.html");
         render(allFiles);
