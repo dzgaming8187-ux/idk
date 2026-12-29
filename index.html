@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cloud Storage - idk</title>
   <style>
-    :root { --bg: #080b10; --card: rgba(22, 27, 34, 0.82); --border: #30363d; --text: #c9d1d9; --accent: #58a6ff; --green: #238636; --purple: #8957e5; }
+    :root { --bg: #080b10; --card: rgba(22, 27, 34, 0.85); --border: #30363d; --text: #c9d1d9; --accent: #58a6ff; --green: #238636; --purple: #8957e5; --red: #da3633; --yellow: #d29922; }
     body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Consolas, monospace; margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
     
     #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
     .container { position: relative; z-index: 1; width: 100%; max-width: 750px; }
-    .header-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
     h2 { color: var(--accent); margin: 0; text-shadow: 0 0 10px rgba(88, 166, 255, 0.4); }
     
-    input { width: 100%; padding: 12px; margin-bottom: 15px; background: var(--card); backdrop-filter: blur(8px); border: 1px solid var(--border); color: white; border-radius: 6px; box-sizing: border-box; font-family: inherit; transition: border-color 0.2s; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 12px; margin-bottom: 15px; background: var(--card); backdrop-filter: blur(8px); border: 1px solid var(--border); color: white; border-radius: 6px; box-sizing: border-box; font-family: inherit; transition: border-color 0.2s; }
     input:focus { outline: none; border-color: var(--accent); }
     
     .file-item { background: var(--card); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 12px 15px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; transition: transform 0.15s, border-color 0.15s; }
@@ -22,64 +22,43 @@
     .file-size { font-size: 12px; color: #8b949e; margin-left: 8px; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     
-    button, a.btn { padding: 6px 11px; border-radius: 5px; font-size: 12px; font-weight: bold; text-decoration: none; cursor: pointer; border: none; font-family: inherit; transition: opacity 0.15s; }
+    button, a.btn { padding: 6px 11px; border-radius: 5px; font-size: 12px; font-weight: bold; text-decoration: none; cursor: pointer; border: none; font-family: inherit; transition: all 0.15s; }
     button:hover, a.btn:hover { opacity: 0.9; }
     .btn-dl { background: var(--green); color: white; }
-    .btn-cp { background: rgba(33, 38, 45, 0.9); color: var(--text); border: 1px solid var(--border); }
+    .btn-cp { background: rgba(33, 38, 45, 0.95); color: var(--text); border: 1px solid var(--border); }
     .btn-txt { background: var(--purple); color: white; }
     
     #preview-box { display: none; margin-top: 20px; background: var(--card); backdrop-filter: blur(10px); border: 1px solid var(--accent); border-radius: 6px; padding: 15px; }
     .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
     textarea { width: 100%; height: 220px; background: rgba(1, 4, 9, 0.9); color: #7ee787; border: 1px solid var(--border); border-radius: 5px; padding: 10px; box-sizing: border-box; font-family: Consolas, monospace; font-size: 13px; resize: vertical; }
 
-    /* === CSS CHO ẢNH NHÚ RA (PEEKING MASCOT) === */
-    #peeker-box {
-      position: fixed;
-      bottom: 20px;
-      right: 0;
-      z-index: 99;
-      display: flex;
-      align-items: center;
-      transform: translateX(110%); /* Ẩn ngoài mép phải */
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-      cursor: pointer;
-      user-select: none;
-    }
-    #peeker-box.show {
-      transform: translateX(15px); /* Nhú ra khỏi mép màn hình */
-    }
-    #peeker-box:hover {
-      transform: translateX(0px) scale(1.05); /* Di chuột vào thì ló hẳn ra */
-    }
-    #peeker-img {
-      width: 110px;
-      height: 110px;
-      object-fit: contain;
-      filter: drop-shadow(0 0 12px rgba(88, 166, 255, 0.5));
-      transition: transform 0.2s;
-    }
-    #peeker-box.poke #peeker-img {
-      transform: rotate(-15deg) scale(0.9); /* Hiệu ứng giật mình khi click */
-    }
-    #peeker-bubble {
-      background: var(--card);
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      margin-right: 8px;
-      max-width: 180px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
-      opacity: 0;
-      transform: translateY(5px);
-      transition: all 0.25s;
-      pointer-events: none;
-    }
-    #peeker-bubble.active {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    /* === MASCOT NHÚ RA === */
+    #peeker-box { position: fixed; bottom: 20px; right: 0; z-index: 90; display: flex; align-items: center; transform: translateX(110%); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: pointer; user-select: none; }
+    #peeker-box.show { transform: translateX(15px); }
+    #peeker-box:hover { transform: translateX(0px) scale(1.05); }
+    #peeker-img { width: 110px; height: 110px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(88, 166, 255, 0.6)); }
+    #peeker-bubble { background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-right: 8px; max-width: 190px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); opacity: 0; transition: all 0.25s; pointer-events: none; }
+    #peeker-bubble.active { opacity: 1; }
+
+    /* === MODAL CAPTCHA HÓA HỌC === */
+    #chem-modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); z-index: 999; justify-content: center; align-items: center; padding: 15px; }
+    .modal-card { background: #161b22; border: 1px solid var(--accent); border-radius: 10px; width: 100%; max-width: 520px; padding: 20px; box-shadow: 0 0 30px rgba(88, 166, 255, 0.25); animation: popIn 0.25s ease; }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; }
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 15px; }
+    .mode-btn { flex: 1; padding: 8px; background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .mode-btn.active { background: var(--accent); color: #080b10; border-color: var(--accent); }
+    .stats-bar { display: flex; justify-content: space-between; font-size: 12px; color: #8b949e; margin-bottom: 12px; background: #0d1117; padding: 8px 12px; border-radius: 6px; }
+    .q-box { font-size: 15px; line-height: 1.5; color: #ffffff; background: #0d1117; padding: 15px; border-radius: 6px; border-left: 3px solid var(--purple); margin-bottom: 15px; }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .opt-btn { padding: 12px; background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; text-align: left; font-size: 13px; cursor: pointer; }
+    .opt-btn:hover { border-color: var(--accent); background: #292e36; }
+    .opt-btn.correct { background: var(--green) !important; color: white !important; border-color: var(--green) !important; }
+    .opt-btn.wrong { background: var(--red) !important; color: white !important; border-color: var(--red) !important; }
+    .calc-row { display: flex; gap: 8px; }
+    .calc-row input { margin-bottom: 0; }
+    #feedback-msg { margin-top: 12px; font-size: 13px; min-height: 20px; font-weight: bold; }
+    .hint-box { font-size: 12px; color: var(--yellow); margin-top: 8px; display: none; background: rgba(210, 153, 34, 0.1); padding: 8px; border-radius: 5px; }
   </style>
 </head>
 <body>
@@ -89,6 +68,7 @@
     <div class="header-row">
       <h2>--// KHO FILE CÁ NHÂN //--</h2>
       <div class="actions">
+        <button class="btn-txt" onclick="openChemCaptcha()">🧪 Captcha Hóa Học</button>
         <button class="btn-cp" onclick="triggerPeek()">Gọi ảnh ra</button>
         <button class="btn-cp" id="fx-toggle" onclick="toggleFx()">Hiệu ứng: BẬT</button>
       </div>
@@ -109,25 +89,60 @@
     </div>
   </div>
 
-  <!-- KHUNG ẢNH NHÚ RA TƯƠNG TÁC -->
-  <div id="peeker-box" onclick="pokePeeker()">
-    <div id="peeker-bubble">Nhìn gì mà nhìn?</div>
-    <!-- Thay mascot.png bằng tên file ảnh bạn upload lên kho -->
+  <!-- MASCOT NHÚ RA -->
+  <div id="peeker-box" onclick="openChemCaptcha()">
+    <div id="peeker-bubble">Bấm vào tui để giải Captcha Hóa!</div>
     <img id="peeker-img" src="mascot.png" alt="Mascot" onerror="this.src='https://dicebear.com'">
   </div>
 
+  <!-- BẢNG CAPTCHA GIẢI HÓA NHIỀU CHẾ ĐỘ -->
+  <div id="chem-modal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong style="color: var(--accent); font-size: 16px;">🧪 XÁC MINH NGƯỜI CHƠI HÓA HỌC</strong>
+        <button class="btn-cp" onclick="closeChemCaptcha()">Đóng [X]</button>
+      </div>
+
+      <div class="mode-tabs">
+        <button class="mode-btn active" id="tab-quiz" onclick="setMode('quiz')">⚡ Giải Nhanh</button>
+        <button class="mode-btn" id="tab-calc" onclick="setMode('calc')">🔢 Tính Toán</button>
+        <button class="mode-btn" id="tab-survival" onclick="setMode('survival')">🔥 Sinh Tồn (15s)</button>
+      </div>
+
+      <div class="stats-bar">
+        <span>Chuỗi đúng: <strong id="streak-val" style="color: #7ee787;">0</strong></span>
+        <span id="timer-display" style="color: var(--yellow); font-weight: bold;">Chế độ tự do</span>
+        <span>Kỷ lục: <strong id="best-val" style="color: var(--accent);">0</strong></span>
+      </div>
+
+      <div class="q-box" id="question-text">Đang nạp đề hóa...</div>
+
+      <!-- Khu vực Trắc nghiệm (Dùng cho Giải Nhanh & Sinh Tồn) -->
+      <div class="options-grid" id="options-area"></div>
+
+      <!-- Khu vực Nhập đáp án (Dùng cho Tính Toán) -->
+      <div id="calc-area" style="display: none;">
+        <div class="calc-row">
+          <input type="text" id="calc-input" placeholder="Nhập đáp án số (vd: 18)..." onkeydown="if(event.key==='Enter') checkCalc()">
+          <button class="btn-dl" style="padding: 0 18px;" onclick="checkCalc()">Kiểm tra</button>
+          <button class="btn-cp" onclick="toggleHint()">Gợi ý</button>
+        </div>
+        <div class="hint-box" id="hint-text"></div>
+      </div>
+
+      <div id="feedback-msg"></div>
+    </div>
+  </div>
+
   <script>
-    /* === PHẦN 1: XỬ LÝ FILE GITHUB === */
+    /* === PHẦN 1: QUẢN LÝ FILE GITHUB === */
     const user = "dzgaming8187-ux";
     const repo = "idk";
     const textExts = [".txt", ".lua", ".json", ".cfg", ".ini", ".bat", ".ps1", ".py", ".js", ".html", ".css", ".md", ".xml", ".yml", ".yaml", ".log"];
-    // Danh sách file ẩn khỏi danh sách hiển thị (để ảnh mascot không hiện lẫn vào file tải)
     const hiddenFiles = ["index.html", "mascot.png"];
     let allFiles = [];
 
-    function isTextFile(filename) {
-      return textExts.some(ext => filename.toLowerCase().endsWith(ext));
-    }
+    function isTextFile(filename) { return textExts.some(ext => filename.toLowerCase().endsWith(ext)); }
 
     async function loadFiles() {
       try {
@@ -152,13 +167,9 @@
           <button class="btn-txt" onclick="copyTextContent('${f.name}', this)">Copy Nội Dung</button>
           <button class="btn-cp" onclick="viewTextContent('${f.name}')">Xem</button>
         ` : "";
-
         return `
           <div class="file-item">
-            <div class="file-info" title="${f.name}">
-              <span>${f.name}</span>
-              <span class="file-size">(${sizeKB})</span>
-            </div>
+            <div class="file-info" title="${f.name}"><span>${f.name}</span><span class="file-size">(${sizeKB})</span></div>
             <div class="actions">
               ${textButtons}
               <button class="btn-cp" onclick="copyLink('${rawUrl}', this)">Copy Link</button>
@@ -172,24 +183,15 @@
       const q = document.getElementById("search").value.toLowerCase();
       render(allFiles.filter(f => f.name.toLowerCase().includes(q)));
     }
-
-    function copyLink(url, btn) {
-      navigator.clipboard.writeText(url);
-      flashBtn(btn, "Đã chép Link!");
-    }
-
+    function copyLink(url, btn) { navigator.clipboard.writeText(url); flashBtn(btn, "Đã chép Link!"); }
     async function copyTextContent(filename, btn) {
       try {
         btn.innerText = "Đang lấy...";
         const res = await fetch(filename + "?t=" + Date.now());
-        const text = await res.text();
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(await res.text());
         flashBtn(btn, "Đã chép Text!");
-      } catch (e) {
-        flashBtn(btn, "Lỗi copy!");
-      }
+      } catch (e) { flashBtn(btn, "Lỗi copy!"); }
     }
-
     async function viewTextContent(filename) {
       const box = document.getElementById("preview-box");
       const area = document.getElementById("preview-content");
@@ -200,98 +202,231 @@
       try {
         const res = await fetch(filename + "?t=" + Date.now());
         area.value = await res.text();
-      } catch (e) {
-        area.value = "Không thể đọc nội dung file này.";
-      }
+      } catch (e) { area.value = "Không thể đọc nội dung file này."; }
     }
-
-    function copyTextarea(btn) {
-      navigator.clipboard.writeText(document.getElementById("preview-content").value);
-      flashBtn(btn, "Đã chép!");
-    }
-
-    function closePreview() {
-      document.getElementById("preview-box").style.display = "none";
-    }
-
-    function flashBtn(btn, msg) {
-      const old = btn.innerText;
-      btn.innerText = msg;
-      setTimeout(() => btn.innerText = old, 1500);
-    }
-
+    function copyTextarea(btn) { navigator.clipboard.writeText(document.getElementById("preview-content").value); flashBtn(btn, "Đã chép!"); }
+    function closePreview() { document.getElementById("preview-box").style.display = "none"; }
+    function flashBtn(btn, msg) { const old = btn.innerText; btn.innerText = msg; setTimeout(() => btn.innerText = old, 1500); }
     loadFiles();
 
-    /* === PHẦN 2: ẢNH NHÚ RA TƯƠNG TÁC === */
+    /* === PHẦN 2: MASCOT & CAPTCHA HÓA HỌC === */
     const peekerBox = document.getElementById("peeker-box");
     const peekerBubble = document.getElementById("peeker-bubble");
     let hideTimer = null;
-    let pokeCount = 0;
-
-    // Danh sách câu thoại ngẫu nhiên khi tương tác (bạn tự sửa thoải mái)
-    const quotes = [
-      "Lấy file nhanh rồi đi cày đi!",
-      "Chọc cái gì mà chọc?",
-      "Đang canh kho đây, yên tâm!",
-      "Nghiêm túc nào, đừng spam click...",
-      "Tìm thấy đồ cần dùng chưa?"
-    ];
 
     function triggerPeek() {
       clearTimeout(hideTimer);
-      // Đổi chiều cao ngẫu nhiên dọc mép phải màn hình (từ 10% đến 75%)
-      const randomBottom = Math.floor(Math.random() * 65) + 10;
-      peekerBox.style.bottom = randomBottom + "%";
+      peekerBox.style.bottom = (Math.floor(Math.random() * 60) + 12) + "%";
       peekerBox.classList.add("show");
-
-      // Tự thụt vào sau 6 giây nếu không ai đụng tới
+      peekerBubble.classList.add("active");
       hideTimer = setTimeout(() => {
         peekerBox.classList.remove("show");
         peekerBubble.classList.remove("active");
-        pokeCount = 0;
-      }, 6000);
+      }, 7000);
     }
 
-    function pokePeeker() {
-      clearTimeout(hideTimer);
-      pokeCount++;
-
-      // Hiệu ứng giật nảy
-      peekerBox.classList.add("poke");
-      setTimeout(() => peekerBox.classList.remove("poke"), 200);
-
-      // Hiện bong bóng thoại
-      const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
-      peekerBubble.innerText = pokeCount >= 5 ? "Thôi dỗi rồi, trốn đây!" : randomQuote;
-      peekerBubble.classList.add("active");
-
-      // Nếu click chọc quá 5 lần thì trốn mất luôn
-      if (pokeCount >= 5) {
-        setTimeout(() => {
-          peekerBox.classList.remove("show");
-          peekerBubble.classList.remove("active");
-          pokeCount = 0;
-        }, 900);
-      } else {
-        hideTimer = setTimeout(() => {
-          peekerBox.classList.remove("show");
-          peekerBubble.classList.remove("active");
-          pokeCount = 0;
-        }, 5000);
-      }
-    }
-
-    // Tự động nhú ra ngẫu nhiên mỗi 12 - 25 giây
     function scheduleNextPeek() {
-      const delay = Math.floor(Math.random() * 13000) + 12000;
       setTimeout(() => {
-        if (!peekerBox.classList.contains("show")) {
+        if (!peekerBox.classList.contains("show") && document.getElementById("chem-modal").style.display !== "flex") {
           triggerPeek();
         }
         scheduleNextPeek();
-      }, delay);
+      }, Math.floor(Math.random() * 15000) + 15000);
     }
     scheduleNextPeek();
+
+    // Ngân hàng câu hỏi Hóa 10 (Chương 1 - 3)
+    const quizBank = [
+      { q: "Hạt nào trong nguyên tử mang điện tích dương?", opts: ["Proton", "Neutron", "Electron", "Positron"], ans: 0 },
+      { q: "Phân lớp electron d chứa tối đa bao nhiêu electron?", opts: ["2", "6", "10", "14"], ans: 2 },
+      { q: "Nguyên tử Sodium (Na, Z = 11) có cấu hình electron lớp ngoài cùng là gì?", opts: ["3s¹", "3s²", "2p⁶", "3p¹"], ans: 0 },
+      { q: "Liên kết trong phân tử NaCl thuộc loại liên kết nào?", opts: ["Liên kết ion", "Cộng hóa trị không cực", "Cộng hóa trị có cực", "Liên kết hydrogen"], ans: 0 },
+      { q: "Nguyên tố Chlorine (Cl, Z = 17) thuộc chu kì mấy trong bảng tuần hoàn?", opts: ["Chu kì 2", "Chu kì 3", "Chu kì 4", "Chu kì 1"], ans: 1 },
+      { q: "Trong một chu kì, đi từ trái sang phải, độ âm điện của các nguyên tố biến đổi như thế nào?", opts: ["Tăng dần", "Giảm dần", "Không đổi", "Tăng rồi giảm"], ans: 0 },
+      { q: "Đồng vị là những nguyên tử có cùng số proton nhưng khác nhau về yếu tố nào?", opts: ["Số neutron", "Số electron", "Điện tích hạt nhân", "Số hiệu nguyên tử"], ans: 0 },
+      { q: "Phân tử nào sau đây có liên kết cộng hóa trị không phân cực?", opts: ["N₂", "HCl", "H₂O", "NH₃"], ans: 0 },
+      { q: "Lớp electron thứ 3 (lớp M) có tối đa bao nhiêu orbital nguyên tử (AO)?", opts: ["4", "9", "16", "18"], ans: 1 },
+      { q: "Nguyên tố nào có độ âm điện lớn nhất trong bảng tuần hoàn?", opts: ["Fluorine (F)", "Oxygen (O)", "Chlorine (Cl)", "Nitrogen (N)"], ans: 0 }
+    ];
+
+    let currentMode = "quiz";
+    let streak = 0;
+    let best = Number(localStorage.getItem("chem_best") || 0);
+    let currentQ = null;
+    let currentCalc = null;
+    let survivalTimer = null;
+    let timeLeft = 15;
+    let locked = false;
+
+    document.getElementById("best-val").innerText = best;
+
+    function openChemCaptcha() {
+      peekerBox.classList.remove("show");
+      peekerBubble.classList.remove("active");
+      document.getElementById("chem-modal").style.display = "flex";
+      setMode(currentMode);
+    }
+
+    function closeChemCaptcha() {
+      clearInterval(survivalTimer);
+      document.getElementById("chem-modal").style.display = "none";
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      clearInterval(survivalTimer);
+      ["quiz", "calc", "survival"].forEach(m => {
+        document.getElementById("tab-" + m).classList.toggle("active", m === mode);
+      });
+      document.getElementById("feedback-msg").innerText = "";
+      nextQuestion();
+    }
+
+    function updateStats(isCorrect) {
+      if (isCorrect) {
+        streak++;
+        if (streak > best) {
+          best = streak;
+          localStorage.setItem("chem_best", best);
+        }
+        // Bắn pháo hạt ăn mừng trên nền web
+        for (let i = 0; i < 12; i++) particles.push(new Particle(canvas.width / 2, canvas.height / 2, true));
+      } else {
+        streak = 0;
+      }
+      document.getElementById("streak-val").innerText = streak;
+      document.getElementById("best-val").innerText = best;
+    }
+
+    function generateCalcQuestion() {
+      const types = [
+        () => {
+          const z = Math.floor(Math.random() * 18) + 3;
+          const n = z + Math.floor(Math.random() * 3);
+          const total = 2 * z + n;
+          return {
+            q: `Nguyên tử X có tổng số hạt cơ bản (p, n, e) là ${total}, trong đó số hạt mang điện nhiều hơn số hạt không mang điện là ${2 * z - n}. Tìm số hiệu nguyên tử Z của X?`,
+            ans: String(z),
+            hint: `Gợi ý: Tổng hạt = 2Z + N = ${total}; Hạt mang điện (2Z) - Hạt không mang điện (N) = ${2 * z - n}. Cộng 2 phương trình lại rồi chia 4.`
+          };
+        },
+        () => {
+          const z = Math.floor(Math.random() * 15) + 6;
+          const n = z + 1;
+          return {
+            q: `Nguyên tử Y có ${z} proton và ${n} neutron. Số khối A của nguyên tử Y là bao nhiêu?`,
+            ans: String(z + n),
+            hint: `Gợi ý: Số khối A = Số proton (Z) + Số neutron (N).`
+          };
+        },
+        () => {
+          const nLayer = Math.floor(Math.random() * 3) + 2; // lớp 2, 3, 4
+          return {
+            q: `Số electron tối đa chứa trong lớp electron thứ n = ${nLayer} là bao nhiêu?`,
+            ans: String(2 * nLayer * nLayer),
+            hint: `Gợi ý: Áp dụng công thức tính số electron tối đa của lớp thứ n là 2n².`
+          };
+        }
+      ];
+      return types[Math.floor(Math.random() * types.length)]();
+    }
+
+    function nextQuestion() {
+      locked = false;
+      clearInterval(survivalTimer);
+      document.getElementById("feedback-msg").innerText = "";
+      document.getElementById("hint-text").style.display = "none";
+
+      const optArea = document.getElementById("options-area");
+      const calcArea = document.getElementById("calc-area");
+      const timerDisp = document.getElementById("timer-display");
+
+      if (currentMode === "calc") {
+        optArea.style.display = "none";
+        calcArea.style.display = "block";
+        timerDisp.innerText = "Nhập đáp án số";
+        currentCalc = generateCalcQuestion();
+        document.getElementById("question-text").innerText = currentCalc.q;
+        document.getElementById("hint-text").innerText = currentCalc.hint;
+        const inp = document.getElementById("calc-input");
+        inp.value = "";
+        inp.focus();
+      } else {
+        optArea.style.display = "grid";
+        calcArea.style.display = "none";
+        currentQ = quizBank[Math.floor(Math.random() * quizBank.length)];
+        document.getElementById("question-text").innerText = currentQ.q;
+
+        optArea.innerHTML = currentQ.opts.map((opt, idx) =>
+          `<button class="opt-btn" onclick="checkQuiz(${idx}, this)">${String.fromCharCode(65 + idx)}. ${opt}</button>`
+        ).join("");
+
+        if (currentMode === "survival") {
+          timeLeft = 15;
+          timerDisp.innerText = `⏱ Còn lại: ${timeLeft}s`;
+          survivalTimer = setInterval(() => {
+            timeLeft--;
+            timerDisp.innerText = `⏱ Còn lại: ${timeLeft}s`;
+            if (timeLeft <= 0) {
+              clearInterval(survivalTimer);
+              locked = true;
+              updateStats(false);
+              document.getElementById("feedback-msg").style.color = "#f85149";
+              document.getElementById("feedback-msg").innerText = "💥 Hết giờ! Đã reset chuỗi về 0.";
+              setTimeout(nextQuestion, 1400);
+            }
+          }, 1000);
+        } else {
+          timerDisp.innerText = "Chế độ tự do";
+        }
+      }
+    }
+
+    function checkQuiz(idx, btn) {
+      if (locked) return;
+      locked = true;
+      clearInterval(survivalTimer);
+      const allBtns = document.querySelectorAll(".opt-btn");
+      const fb = document.getElementById("feedback-msg");
+
+      if (idx === currentQ.ans) {
+        btn.classList.add("correct");
+        fb.style.color = "#7ee787";
+        fb.innerText = "✅ Chuẩn xác! Đang chuyển câu tiếp...";
+        updateStats(true);
+      } else {
+        btn.classList.add("wrong");
+        allBtns[currentQ.ans].classList.add("correct");
+        fb.style.color = "#f85149";
+        fb.innerText = "❌ Sai rồi! Đáp án đúng đã được tô xanh.";
+        updateStats(false);
+      }
+      setTimeout(nextQuestion, 1300);
+    }
+
+    function checkCalc() {
+      if (locked) return;
+      const val = document.getElementById("calc-input").value.trim();
+      if (!val) return;
+      locked = true;
+      const fb = document.getElementById("feedback-msg");
+
+      if (val === currentCalc.ans) {
+        fb.style.color = "#7ee787";
+        fb.innerText = `✅ Chính xác (${currentCalc.ans})! Sang bài mới...`;
+        updateStats(true);
+      } else {
+        fb.style.color = "#f85149";
+        fb.innerText = `❌ Chưa đúng! Đáp án đúng là ${currentCalc.ans}.`;
+        updateStats(false);
+      }
+      setTimeout(nextQuestion, 1500);
+    }
+
+    function toggleHint() {
+      const h = document.getElementById("hint-text");
+      h.style.display = h.style.display === "none" ? "block" : "none";
+    }
 
     /* === PHẦN 3: BACKGROUND ĐỘNG TƯƠNG TÁC === */
     const canvas = document.getElementById("bg-canvas");
@@ -300,51 +435,38 @@
     let fxRunning = true;
     const mouse = { x: null, y: null, radius: 140 };
 
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      initParticles();
-    }
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; initParticles(); }
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
     window.addEventListener("mouseout", () => { mouse.x = null; mouse.y = null; });
     window.addEventListener("click", e => {
-      if (!fxRunning || e.target.closest(".container") || e.target.closest("#peeker-box")) return;
+      if (!fxRunning || e.target.closest(".container") || e.target.closest("#peeker-box") || e.target.closest(".modal-card")) return;
       for (let i = 0; i < 6; i++) particles.push(new Particle(e.clientX, e.clientY, true));
-      if (particles.length > 110) particles.splice(0, 6);
+      if (particles.length > 120) particles.splice(0, 6);
     });
 
     class Particle {
       constructor(x, y, burst = false) {
         this.x = x || Math.random() * canvas.width;
         this.y = y || Math.random() * canvas.height;
-        const speed = burst ? 2.5 : 0.7;
+        const speed = burst ? 3.2 : 0.7;
         this.vx = (Math.random() - 0.5) * speed * 2;
         this.vy = (Math.random() - 0.5) * speed * 2;
         this.size = Math.random() * 2 + 1.2;
       }
       update() {
-        this.x += this.vx;
-        this.y += this.vy;
+        this.x += this.vx; this.y += this.vy;
         if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
         if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
         if (mouse.x !== null) {
-          const dx = this.x - mouse.x;
-          const dy = this.y - mouse.y;
-          const dist = Math.hypot(dx, dy);
+          const dx = this.x - mouse.x, dy = this.y - mouse.y, dist = Math.hypot(dx, dy);
           if (dist < mouse.radius && dist > 0) {
             const force = (mouse.radius - dist) / mouse.radius;
-            this.x += (dx / dist) * force * 2;
-            this.y += (dy / dist) * force * 2;
+            this.x += (dx / dist) * force * 2; this.y += (dy / dist) * force * 2;
           }
         }
       }
-      draw() {
-        ctx.fillStyle = "#58a6ff";
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      draw() { ctx.fillStyle = "#58a6ff"; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
     }
 
     function initParticles() {
@@ -357,28 +479,19 @@
       if (!fxRunning) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = 0; i < particles.length; i++) {
-        particles[i].update();
-        particles[i].draw();
+        particles[i].update(); particles[i].draw();
         for (let j = i + 1; j < particles.length; j++) {
           const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
           if (dist < 110) {
             ctx.strokeStyle = `rgba(88, 166, 255, ${(1 - dist / 110) * 0.28})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.stroke();
+            ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.stroke();
           }
         }
         if (mouse.x !== null) {
           const mDist = Math.hypot(particles[i].x - mouse.x, particles[i].y - mouse.y);
           if (mDist < mouse.radius) {
             ctx.strokeStyle = `rgba(137, 87, 229, ${(1 - mDist / mouse.radius) * 0.6})`;
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.stroke();
+            ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
           }
         }
       }
@@ -387,14 +500,11 @@
 
     function toggleFx() {
       fxRunning = !fxRunning;
-      const btn = document.getElementById("fx-toggle");
-      btn.innerText = fxRunning ? "Hiệu ứng: BẬT" : "Hiệu ứng: TẮT";
-      if (fxRunning) animate();
-      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById("fx-toggle").innerText = fxRunning ? "Hiệu ứng: BẬT" : "Hiệu ứng: TẮT";
+      if (fxRunning) animate(); else ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
 
-    resize();
-    animate();
+    resize(); animate();
   </script>
 </body>
 </html>
